@@ -1,6 +1,6 @@
 # 🚀 Backend Project Template
 
-백엔드 프로젝트(NestJS, Express, Spring Boot, Django)를 빠르게 시작하기 위한 공통 템플릿 레포지토리입니다.
+백엔드 프로젝트(NestJS, Express)를 빠르게 시작하기 위한 공통 템플릿 레포지토리입니다.
 
 ---
 
@@ -134,50 +134,4 @@ const specs = swaggerJsdoc(options);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs)); // 접속: /api-docs
 
 export default app;
-```
-
----
-
-### 3. Spring Boot (Java)
-Spring Boot 3.x 이상 기준이며, 의존성 추가 후 별도 설정 없이 `/swagger-ui/index.html`로 접속 가능합니다.
-
-**`build.gradle` 의존성 추가**
-```groovy
-dependencies {
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5'
-}
-```
-
----
-
-### 4. Django (Python)
-DRF(Django REST Framework) 환경 기준입니다.
-
-**설치**
-```bash
-pip install drf-spectacular
-```
-
-**`settings.py` 설정**
-```python
-INSTALLED_APPS = [
-    # ...
-    'rest_framework',
-    'drf_spectacular',
-]
-
-REST_FRAMEWORK = {
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
-}
-```
-
-**`urls.py` 라우팅 추가**
-```python
-from django.urls import path
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-
-urlpatterns = [
-    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-]
 ```
