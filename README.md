@@ -29,6 +29,47 @@
 
 ---
 
+## 📦 프레임워크별 초기 필수 패키지 요약 (Node.js 계열)
+
+2026년 기준 **Node.js 22 LTS 이상** 및 **ESM(`"type": "module"`)** 환경을 권장합니다.
+
+### 1. Express.js 5.x (JavaScript)
+* **필수:** `express`, `cors`, `helmet`, `dotenv` (또는 Node 내장 `--env-file=.env`)
+* **개발 도구:** `@biomejs/biome` (린트·포매팅 통합) 또는 `eslint` + `prettier`, Node 내장 `--watch`
+* **상황별 추천:** `zod`(검증), `prisma` / `drizzle-orm` / `pg`(DB), `argon2`(해싱), `jsonwebtoken`, `pino` + `pino-pretty`(로깅), `express-rate-limit`
+* ⚠️ **주의:** Express 5에서는 비동기 에러가 자동 전달되므로 `express-async-errors`를 설치하지 마세요.
+
+**최소 필수 설치**
+```bash
+npm install express cors helmet dotenv
+npm install -D @biomejs/biome
+```
+
+**한꺼번에 설치 (실전 API 권장 풀세트)**
+```bash
+npm install express cors helmet dotenv zod argon2 jsonwebtoken cookie-parser express-rate-limit pino pino-pretty swagger-ui-express swagger-jsdoc
+npm install -D @biomejs/biome vitest supertest
+```
+
+### 2. NestJS 12.x (TypeScript 6)
+* **필수 코어:** `nest new` 기본 스캐폴딩 (ESM, Vitest 4, `oxlint`, `typescript@^6`)
+* **추가 권장:** `zod`(Standard Schema 네이티브 지원), `@nestjs/config`, `@nestjs/swagger`, `helmet`
+* **상황별 추천:** `prisma` / `@nestjs/drizzle` / `@nestjs/typeorm`(DB), `@nestjs/throttler`, `nestjs-pino`, `@nestjs/authentication`(또는 `@nestjs/jwt` + `@nestjs/passport`), `argon2`
+* ⚠️ **주의:** `@nestjs/schematics` 12와의 충돌 방지를 위해 **`typescript@^6`**을 유지하세요.
+
+**최소 필수 추가 설치**
+```bash
+npm install zod @nestjs/config @nestjs/swagger helmet
+```
+
+**한꺼번에 설치 (`nest new` 이후 실전 API 권장 풀세트)**
+```bash
+npm install zod @nestjs/config @nestjs/swagger helmet @nestjs/throttler @nestjs/jwt @nestjs/passport passport passport-jwt argon2 nestjs-pino pino-http pino-pretty
+npm install -D @types/passport-jwt
+```
+
+---
+
 ## 📚 프레임워크별 Swagger (OpenAPI 3.0) 초기 설정
 
 새 프로젝트 생성 후 아래 가이드를 참고하여 API 문서화를 바로 연동할 수 있습니다.
@@ -43,7 +84,7 @@ npm install --save @nestjs/swagger
 ```typescript
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { AppModule } from './app.module';
+import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -64,17 +105,17 @@ bootstrap();
 
 ---
 
-### 2. Express.js (JavaScript)
+### 2. Express.js (JavaScript, ESM 기준)
 **설치**
 ```bash
 npm install swagger-ui-express swagger-jsdoc
 ```
 
-**`app.js` 설정**
+**`src/app.js` 설정**
 ```javascript
-const express = require('express');
-const swaggerUi = require('swagger-ui-express');
-const swaggerJsdoc = require('swagger-jsdoc');
+import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import swaggerJsdoc from 'swagger-jsdoc';
 
 const app = express();
 
@@ -86,11 +127,13 @@ const options = {
       version: '1.0.0',
     },
   },
-  apis: ['./routes/*.js'],
+  apis: ['./src/routes/*.js'],
 };
 
 const specs = swaggerJsdoc(options);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs)); // 접속: /api-docs
+
+export default app;
 ```
 
 ---
