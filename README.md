@@ -52,7 +52,7 @@ Express 5는 비동기(`async`) 라우트 에러가 전역 에러 핸들러로 �
 
 #### ② 상황에 따라 좋은 패키지 (요구사항별 선택)
 * ✅ **요청 데이터 검증:** `zod` (가장 권장), `joi`, `express-validator`
-* 🗄️ **DB / ORM:** `prisma` + `@prisma/client`, `drizzle-orm` + `drizzle-kit`, `pg` / `mysql2`, `sequelize`, `mongoose`
+* 🗄️ **DB / ORM:** `prisma` + `@prisma/client`, `drizzle-orm` + `drizzle-kit`, `pg` / `postgres` / `mysql2`, `sequelize`, `mongoose`, `kysely`, `knex`
 * 🔐 **인증 · 보안:** `argon2`(비밀번호 해싱 1순위), `bcrypt` / `bcryptjs`, `jsonwebtoken`, `cookie-parser`, `express-rate-limit`, `passport`
 * 📁 **파일 · 응답 최적화:** `multer` (**2.5.0+** 보안 패치 필수), `compression` (**1.8.2+**)
 * 📝 **로깅:** `morgan` (개발용, **1.12.1+**), `pino` + `pino-pretty` (운영 추천), `winston`
@@ -68,13 +68,51 @@ Express 5는 비동기(`async`) 라우트 에러가 전역 에러 핸들러로 �
 
 #### 💻 한꺼번에 설치하기 (Express.js)
 ```bash
-# 최소 필수 설치
+# 1) 최소 필수 설치
 npm install express cors helmet dotenv
 npm install -D @biomejs/biome
 
-# 실전 API 권장 풀세트 (DB/ORM은 별도 선택)
+# 2) 실전 API 권장 풀세트 (DB · ORM · 인프라는 아래 ③번에서 추가 선택)
 npm install express cors helmet dotenv zod argon2 jsonwebtoken cookie-parser express-rate-limit pino pino-pretty swagger-ui-express swagger-jsdoc
 npm install -D @biomejs/biome vitest supertest
+```
+
+#### 🗄️ 한꺼번에 추가하기: DB · ORM · Supabase · 인프라별 (Express.js)
+```bash
+# [Case A] PostgreSQL + Prisma ORM (로컬 Docker · AWS RDS · K8s PostgreSQL 공통)
+npm install pg @prisma/client @prisma/adapter-pg
+npm install -D prisma
+
+# [Case B] PostgreSQL + Drizzle ORM (가볍고 SQL 친화적)
+npm install pg drizzle-orm
+npm install -D drizzle-kit
+
+# [Case C] 순수 SQL 중심 (드라이버 또는 쿼리 빌더)
+npm install pg                # 또는 ESM 친화: npm install postgres
+# 쿼리 빌더까지 필요 시: npm install kysely  (또는 npm install knex)
+
+# [Case D] MySQL / MariaDB (순수 SQL 또는 ORM 선택)
+npm install mysql2            # MariaDB도 mysql2 호환 (전용 드라이버 필요 시: mariadb)
+# Prisma 함께 사용 시: npm install mysql2 @prisma/client && npm install -D prisma
+# Drizzle 함께 사용 시: npm install mysql2 drizzle-orm && npm install -D drizzle-kit
+# Sequelize 함께 사용 시: npm install mysql2 sequelize
+
+# [Case E] MongoDB (ODM: Mongoose)
+npm install mongoose
+
+# [Case F] Supabase (선택 사항 · SDK 연동 방식)
+npm install @supabase/supabase-js
+npm install -D supabase
+
+# [Case G] AWS 환경 (RDS + S3 파일 업로드 + Secrets Manager/SSM)
+npm install pg @aws-sdk/client-s3 @aws-sdk/s3-request-presigner @aws-sdk/client-secrets-manager
+# (RDS가 MySQL/MariaDB인 경우 pg 대신 mysql2 설치)
+
+# [Case H] Redis (로컬 Docker · AWS ElastiCache · K8s Redis 캐시/큐/Rate Limit)
+npm install ioredis bullmq
+
+# [Case I] Kubernetes (K8s) 헬스 체크 및 종료 시그널(Graceful Shutdown)
+npm install @godaddy/terminus   # 또는 express 라우트로 /healthz · /readyz 직접 구현
 ```
 
 ---
@@ -96,7 +134,7 @@ NestJS 12는 코어 패키지가 **ESM 전용**으로 전환되었으며, `nest 
 
 #### ② 상황에 따라 좋은 패키지 (공식 1st-party 중심)
 * ⚙️ **설정 · 문서 · 보안:** `@nestjs/config`, `@nestjs/swagger`, `helmet`, `@nestjs/throttler`
-* 🗄️ **DB / ORM:** `prisma` + `@prisma/client`, `@nestjs/drizzle`, `@nestjs/typeorm`, `@nestjs/mongoose`, `@nestjs/sequelize`
+* 🗄️ **DB / ORM:** `prisma` + `@prisma/client`, `@nestjs/drizzle`, `@nestjs/typeorm`, `@nestjs/mongoose`, `@nestjs/sequelize`, `kysely`
 * 🔐 **인증 · 인가:** `@nestjs/authentication` & `@nestjs/authorization` (공식 1st-party) 또는 `@nestjs/jwt` + `@nestjs/passport`, `argon2`
 * ⏱️ **비동기 · 캐시 · 유틸:** `@nestjs/cache-manager`, `@nestjs/bullmq`, `@nestjs/schedule`, `@nestjs/mail`, `@nestjs/storage`, `@nestjs/i18n`, `@nestjs/terminus`(헬스 체크)
 * 📝 **로깅 · 테스트:** `nestjs-pino` (추천), `nest-winston`, `@nestjs/testing` + `vitest` (신규 기본) / `supertest`
@@ -119,41 +157,73 @@ cd my-nest-app
 # 2) 최소 필수 추가 설치
 npm install zod @nestjs/config @nestjs/swagger helmet
 
-# 3) 실전 API 권장 풀세트 (DB/ORM은 별도 선택)
+# 3) 실전 API 권장 풀세트 (DB · ORM · 인프라는 아래에서 추가 선택)
 npm install zod @nestjs/config @nestjs/swagger helmet @nestjs/throttler @nestjs/jwt @nestjs/passport passport passport-jwt argon2 nestjs-pino pino-http pino-pretty
 npm install -D @types/passport-jwt
 ```
 
+#### 🗄️ 한꺼번에 추가하기: DB · ORM · Supabase · 인프라별 (NestJS)
+```bash
+# [Case A] PostgreSQL + Prisma ORM (로컬 Docker · AWS RDS · K8s PostgreSQL 공통)
+npm install pg @prisma/client @prisma/adapter-pg
+npm install -D prisma @types/pg
+
+# [Case B] PostgreSQL + Drizzle ORM (공식 모듈)
+npm install pg @nestjs/drizzle drizzle-orm
+npm install -D drizzle-kit @types/pg
+
+# [Case C] PostgreSQL + TypeORM (공식 모듈)
+npm install pg @nestjs/typeorm typeorm
+npm install -D @types/pg
+
+# [Case D] MySQL / MariaDB (공식 TypeORM / Drizzle / Sequelize / Prisma)
+npm install mysql2 @nestjs/typeorm typeorm       # 가장 많이 쓰이는 공식 조합 (MariaDB 호환)
+# Prisma 함께 사용 시: npm install mysql2 @prisma/client && npm install -D prisma
+# Drizzle 함께 사용 시: npm install mysql2 @nestjs/drizzle drizzle-orm && npm install -D drizzle-kit
+# Sequelize 함께 사용 시: npm install mysql2 @nestjs/sequelize sequelize
+
+# [Case E] MongoDB (공식 Mongoose 모듈)
+npm install @nestjs/mongoose mongoose
+
+# [Case F] Supabase (선택 사항 · SDK 연동 방식 — SupabaseModule/Service로 래핑)
+npm install @supabase/supabase-js
+npm install -D supabase
+
+# [Case G] AWS 환경 (RDS + S3 스토리지 + Secrets Manager)
+npm install pg @aws-sdk/client-s3 @aws-sdk/s3-request-presigner @aws-sdk/client-secrets-manager
+npm install -D @types/pg
+# (RDS가 MySQL/MariaDB인 경우 pg/@types/pg 대신 mysql2 설치)
+
+# [Case H] Redis (로컬 Docker · AWS ElastiCache · K8s Redis 캐시/작업 큐)
+npm install ioredis @nestjs/cache-manager cache-manager @nestjs/bullmq bullmq
+
+# [Case I] Kubernetes (K8s) Liveness/Readiness 헬스 체크 & 관측성
+npm install @nestjs/terminus
+# (선택) 네이티브 관측성: npm install @nestjs/observe
+```
+
 ---
 
-### ⚡ 3. Supabase (선택 사항 · Express.js / NestJS 공통)
+### 🏗️ 3. 인프라 · 환경별 핵심 체크포인트 (PostgreSQL · MySQL/MariaDB · MongoDB · Supabase · AWS · Docker · K8s)
 
-> 🧩 **필수 아님 (Optional BaaS):**  
-> Supabase는 **PostgreSQL DB, 인증(Auth), 파일 스토리지, 실시간(Realtime)**을 한 번에 제공하는 오픈소스 BaaS 플랫폼입니다.  
-> MVP를 빠르게 구축하거나 직접 Auth/Storage 인프라를 관리하고 싶지 않을 때 선택적으로 도입하면 매우 편리합니다.
+> 🧩 DB와 인프라는 **프레임워크와 무관하게** 아래 원칙만 지키면 환경이 바뀌어도 `.env` 값 교체만으로 대응할 수 있습니다.
 
-#### ① 상황에 따라 좋은 패키지
-| 패키지 | 설치 구분 | 역할 및 추천 상황 |
+| 환경 | 연결 방식 & 추천 패키지 | ⚠️ 실무 주의사항 |
 | :--- | :--- | :--- |
-| `@supabase/supabase-js` | `dependencies` | Supabase의 DB, Auth, Storage, Realtime을 호출하는 공식 클라이언트 SDK |
-| `pg` + `prisma` (또는 `drizzle-orm`) | `dependencies` | Supabase를 **관리형 PostgreSQL DB로만** 쓰고 쿼리는 기존 ORM으로 통일하고 싶을 때 |
+| 🐘 **PostgreSQL** | `pg` + `prisma` / `drizzle-orm` / `typeorm` / `kysely` | 파라미터 바인딩(`$1`, `$2`) 필수, 전역 Connection Pool 재사용, 운영 환경 `synchronize: true` 금지 |
+| 🐬 **MySQL / MariaDB** | `mysql2` + `prisma` / `drizzle-orm` / `typeorm` / `sequelize` | 파라미터 바인딩(`?`) 필수, 문자셋 `utf8mb4` 통일, MariaDB도 대부분 `mysql2`로 호환 |
+| 🍃 **MongoDB** | `mongoose` / `@nestjs/mongoose` | 비정형·문서형 데이터에 강점 · 스키마 검증과 인덱스 설계 필수 (Prisma 사용 시 버전별 MongoDB 지원 범위 확인) |
+| ⚡ **Supabase (선택 사항)** | `@supabase/supabase-js` (+ `supabase` CLI) 또는 `DATABASE_URL`로 직접 연결 | `SERVICE_ROLE_KEY`는 RLS를 우회하므로 **백엔드 `.env`에만 보관** · 풀러(Transaction/Session)와 마이그레이션 연결 구분 |
+| ☁️ **AWS (RDS · S3 · Secrets)** | `pg`(또는 `mysql2`) + `@aws-sdk/client-s3` + `@aws-sdk/client-secrets-manager` | EC2/ECS/EKS에서는 액세스 키 대신 **IAM Role** 사용 권장 · S3 업로드는 Presigned URL 활용 |
+| 🐳 **내부 Docker / Compose** | `pg`/`mysql2`/`mongoose` + `ioredis` + `docker-compose.yml` | 컨테이너 간 통신 호스트명은 `localhost`가 아니라 **서비스명**(예: `postgres`, `mysql`, `mongo`, `redis`) 사용 · `.env.example`로 팀 키 통일 |
+| ☸️ **Kubernetes (K8s)** | `@nestjs/terminus` (또는 `/healthz`, `/readyz` 라우트) + `pino` | Liveness/Readiness 프로브 분리 · `SIGTERM` 수신 시 DB/Redis 풀 안전 종료(Graceful Shutdown) · `pino` JSON 로그를 표준 출력(stdout)으로 전송 |
 
-#### ② 알아두면 좋은 패키지
-| 패키지 | 설치 구분 | 역할 및 포인트 |
-| :--- | :--- | :--- |
-| `supabase` | `devDependencies` | 로컬 개발 환경, DB 마이그레이션 관리, 원격 스키마에서 **TypeScript 타입 자동 생성**을 지원하는 공식 CLI |
-| `@supabase/ssr` | `dependencies` | 쿠키 기반 SSR 인증 세션을 서버와 안전하게 주고받아야 할 때 유용 |
-
-#### ⚠️ 백엔드(Express / NestJS)에서 쓸 때 주의사항
-* **키 분리 필수:** `SERVICE_ROLE_KEY`는 RLS(Row Level Security)를 우회하는 관리자 권한 키이므로 **절대 프론트엔드나 Git에 노출하지 말고** 백엔드 `.env`에만 보관하세요.
-* **권한 검증:** 클라이언트에서 받은 사용자 토큰을 백엔드에서 검증하거나, 사용자 컨텍스트를 유지한 채 DB에 접근할 때는 RLS 정책을 함께 설계하는 것이 안전합니다.
-
-#### 💻 Supabase 선택 설치 명령어
+#### 💻 Supabase 선택 설치 명령어 (공통)
 ```bash
 # SDK 설치
 npm install @supabase/supabase-js
 
-# (선택) 로컬 개발 · 마이그레이션 · 타입 생성 CLI
+# (선택) 로컬 개발 · 마이그레이션 · TypeScript 타입 생성 CLI
 npm install -D supabase
 ```
 
